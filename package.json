@@ -4,8 +4,13 @@
   "private": true,
   "description": "Arabic multi-session WhatsApp Web dashboard",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "postinstall": "npx --no-install puppeteer browsers install chrome"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
