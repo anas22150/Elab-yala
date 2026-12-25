@@ -26,7 +26,7 @@ function startClient(id){
  client.on("ready",async()=>{states.get(id).status="ready";states.get(id).qr=null;emitAccount(id);await refreshChats(id).catch(()=>{})});
  client.on("auth_failure",()=>{states.get(id).status="auth_failure";emitAccount(id)});
  client.on("disconnected",()=>{states.get(id).status="disconnected";emitAccount(id)});
- client.on("message",async msg=>{const chat=await msg.getChat().catch(()=>null);io.emit("message:new",{accountId:id,chatId:msg.from,chatName:chat?.name||chat?.pushname||msg.from,body:msg.body|| (msg.hasMedia?"[مرفق]":""),timestamp:msg.timestamp,type:msg.type});refreshChats(id).catch(()=>{})});
+ client.on("message",async msg=>{const chat=await msg.getChat().catch(()=>null);io.emit("message:new",{accountId:id,chatId:msg.from,chatName:chat?.name||chat?.pushname||msg.from,id:msg.id._serialized,body:msg.body|| (msg.hasMedia?"[مرفق]":""),hasMedia:!!msg.hasMedia,timestamp:msg.timestamp,type:msg.type});refreshChats(id).catch(()=>{})});
  client.on("message_create",msg=>{if(msg.fromMe)io.emit("message:sent",{accountId:id,chatId:msg.to,body:msg.body||"",timestamp:msg.timestamp})});
  client.initialize().catch(err=>{console.error("Client error",id,err.message);states.get(id).status="error";emitAccount(id)});
  return client;
