@@ -28,7 +28,7 @@ function startClient(id){
  client.on("disconnected",()=>{states.get(id).status="disconnected";emitAccount(id)});
  client.on("message",async msg=>{const chat=await msg.getChat().catch(()=>null);io.emit("message:new",{accountId:id,chatId:msg.from,chatName:chat?.name||chat?.pushname||msg.from,id:msg.id._serialized,body:msg.body|| (msg.hasMedia?"[مرفق]":""),hasMedia:!!msg.hasMedia,timestamp:msg.timestamp,type:msg.type});refreshChats(id).catch(()=>{})});
  client.on("message_create",msg=>{if(msg.fromMe)io.emit("message:sent",{accountId:id,chatId:msg.to,body:msg.body||"",timestamp:msg.timestamp})});
- client.initialize().catch(err=>{console.error("Client error",id,err.message);states.get(id).status="error";emitAccount(id)});
+ client.initialize().catch(err=>{const detail=String(err&&err.stack||err&&err.message||err);console.error("Client initialization failed for",id,detail);const state=states.get(id)||{};state.status="error";state.error=String(err&&err.message||err||"Unknown error").slice(0,500);states.set(id,state);emitAccount(id)});
  return client;
 }
 async function refreshChats(id){
@@ -46,7 +46,8 @@ io.use((socket,next)=>{
 app.get("/api/health",(req,res)=>res.json({ok:true,accounts:Object.keys(accounts).length}));
 app.get("/api/accounts",(req,res)=>res.json(Object.keys(accounts).map(publicAccount)));
 app.post("/api/accounts",(req,res)=>{const id=cleanId(req.body.id||"wa"+Date.now());if(!id)return res.status(400).json({error:"معرّف الحساب غير صالح"});if(accounts[id])return res.status(409).json({error:"هذا الحساب موجود بالفعل"});accounts[id]={name:String(req.body.name||id).slice(0,45)};save();startClient(id);res.json(publicAccount(id))});
-app.get("/api/accounts/:id/qr",async(req,res)=>{const qr=states.get(req.params.id)?.qr;if(!qr)return res.status(404).json({error:"رمز QR غير جاهز بعد"});res.json({image:await QRCode.toDataURL(qr)})});
+app.get("/api/accounts/:id/status",(req,res)=>{const s=states.get(req.params.id)||{status:"offline"};res.json({id:req.params.id,status:s.status||"offline",error:s.error||null,hasQR:!!s.qr})});
+app.get("/api/accounts/:id/qr",async(req,res)=>{const qr=states.get(req.params.id)?.qr;if(!qr)return res.status(404).json({error:"رمز QR غير جاهز بعد",status:states.get(req.params.id)?.status||"offline",detail:states.get(req.params.id)?.error||null});try{res.json({image:await QRCode.toDataURL(qr,{width:320,margin:2,errorCorrectionLevel:"H"})})}catch(e){res.status(500).json({error:"تعذر إنشاء صورة QR: "+e.message})}});
 app.get("/api/accounts/:id/chats",async(req,res)=>{try{res.json(await refreshChats(req.params.id))}catch(e){res.status(503).json({error:e.message})}});
 app.get("/api/accounts/:id/contacts",async(req,res)=>{try{const c=readyClient(req.params.id),items=await c.getContacts();res.json(items.filter(x=>x.isUser&&x.id?.user).slice(0,500).map(x=>({id:x.id._serialized,name:x.name||x.pushname||x.number||x.id.user,number:x.number||x.id.user}))) }catch(e){res.status(503).json({error:e.message})}});
 app.post("/api/accounts/:id/chats/start",async(req,res)=>{try{const c=readyClient(req.params.id),number=String(req.body.number||"").replace(/\D/g,"");if(number.length<8||number.length>15)return res.status(400).json({error:"اكتب رقمًا دوليًا صحيحًا"});const found=await c.getNumberId(number);if(!found)return res.status(404).json({error:"الرقم غير مسجل على واتساب"});const chat=await c.getChatById(found._serialized);res.json({id:chat.id._serialized,name:chat.name||number})}catch(e){res.status(400).json({error:e.message})}});
