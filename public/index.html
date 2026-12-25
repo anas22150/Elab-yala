@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi WA</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><b>◉ Multi WA</b><span>إدارة حسابات واتساب</span></header>
+<main><aside><div class="sidehead"><h3>الحسابات</h3><button id="add">＋ إضافة حساب</button></div><div id="accounts"></div><p class="muted">جلسات مستقلة لكل حساب</p></aside>
+<section class="work"><div id="welcome"><h1>مرحبًا بك في Multi WA</h1><p>أضف حسابًا وامسح رمز QR من تطبيق واتساب.</p></div>
+<div id="view" hidden><div class="top"><div><b id="accountName"></b><small id="status"></small></div><button class="danger" id="remove">حذف الحساب</button></div>
+<div id="qrbox" hidden><p>واتساب ← الأجهزة المرتبطة ← ربط جهاز</p><img id="qr"><p>امسح الرمز بهاتفك</p></div>
+<div class="layout"><div class="chats"><input id="search" placeholder="بحث في المحادثات"><div id="chatlist"></div></div>
+<div class="conversation"><div id="chatTitle">اختر محادثة</div><div id="messages"></div><form id="send"><input id="message" placeholder="اكتب رسالة..." disabled><button disabled>إرسال</button></form></div></div></div></section></main>
+<div id="modal" hidden><form id="addForm"><h3>إضافة حساب</h3><label>اسم الحساب<input id="name" required placeholder="شخصي"></label><label>معرّف داخلي<input id="id" required pattern="[A-Za-z0-9_-]+" placeholder="personal"></label><div class="actions"><button type="button" id="cancel" class="light">إلغاء</button><button>إنشاء</button></div></form></div>
+<script src="/socket.io/socket.io.js"></script><script src="/app.js"></script></body></html>
