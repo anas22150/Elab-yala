@@ -4,6 +4,9 @@ const basicAuth = require("express-basic-auth");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+
+// Keep Chrome inside the deployed project so the runtime can find it.
+process.env.PUPPETEER_CACHE_DIR = path.join(__dirname, ".puppeteer-cache");
 const QRCode = require("qrcode");
 const { Server } = require("socket.io");
 const { Client, LocalAuth } = require("whatsapp-web.js");
