@@ -5,7 +5,8 @@
   "description": "Private multi-account messaging dashboard",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "postinstall": "PUPPETEER_CACHE_DIR=\"$PWD/.puppeteer-cache\" npx --no-install puppeteer browsers install chrome"
   },
   "engines": {
     "node": ">=20"
