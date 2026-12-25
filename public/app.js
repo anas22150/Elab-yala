@@ -27,5 +27,5 @@ socket.on("accounts:init",a=>{accounts=a;renderAccounts()});
 socket.on("account:update",a=>{const i=accounts.findIndex(x=>x.id===a.id);if(i<0)accounts.push(a);else accounts[i]=a;renderAccounts();if(selected===a.id){$("status").textContent=statusName(a.status);if(a.status==="ready"){$("qrbox").hidden=true;loadChats()}else if(a.status==="qr")loadQR()}});
 socket.on("account:qr",x=>{if(x.id===selected){$("qr").src=x.image;$("qrbox").hidden=false}});
 socket.on("chats:update",x=>{if(x.accountId===selected){chats=x.chats;renderChats()}});
-socket.on("message:new",m=>{if(m.accountId===selected&&m.chatId===chatId){addMessage({body:m.body,fromMe:false,timestamp:m.timestamp});bottom()}});
+socket.on("message:new",m=>{if(m.accountId===selected&&m.chatId===chatId){addMessage({id:m.id,body:m.body,hasMedia:m.hasMedia,fromMe:false,timestamp:m.timestamp});bottom()}});
 load().catch(e=>alert(e.message));
