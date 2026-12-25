@@ -11,8 +11,9 @@ function renderChats(){const q=$("search").value.toLowerCase();$("chatlist").inn
 async function openChat(c){chatId=c.id;$("chatTitle").textContent=c.name;$("message").disabled=false;$("send").querySelector("button").disabled=false;renderChats();$("messages").textContent="جارٍ التحميل...";try{const m=await api("/api/accounts/"+selected+"/chats/"+encodeURIComponent(c.id)+"/messages");$("messages").innerHTML="";m.forEach(addMessage);bottom()}catch{$("messages").textContent="تعذر تحميل الرسائل"}}
 function addMessage(m){const d=document.createElement("div");d.className="bubble"+(m.fromMe?" mine":"");d.innerHTML=esc(m.body)+"<small>"+new Date((m.timestamp||0)*1000).toLocaleString("ar-EG")+"</small>";$("messages").append(d)}
 function bottom(){$("messages").scrollTop=$("messages").scrollHeight}
-$("add").onclick=()=>$("modal").hidden=false;$("cancel").onclick=()=>$("modal").hidden=true;
-$("addForm").onsubmit=async e=>{e.preventDefault();try{const a=await api("/api/accounts",{method:"POST",body:JSON.stringify({name:$("name").value,id:$("id").value})});accounts.push(a);$("modal").hidden=true;$("name").value=$("id").value="";select(a.id)}catch(x){alert(x.message)}};
+$("add").onclick=async()=>{const button=$("add");button.disabled=true;button.textContent="جارٍ إنشاء الحساب...";try{const n=accounts.length+1;const a=await api("/api/accounts",{method:"POST",body:JSON.stringify({name:"واتساب "+n})});accounts.push(a);await select(a.id)}catch(x){alert(x.message)}finally{button.disabled=false;button.textContent="＋ إنشاء حساب";}};
+$("cancel").onclick=()=>$("modal").hidden=true;
+$("addForm").onsubmit=e=>e.preventDefault();
 $("remove").onclick=async()=>{if(!selected||!confirm("فصل الحساب وحذف جلسة الربط المحفوظة؟"))return;await api("/api/accounts/"+selected,{method:"DELETE"});selected=null;$("view").hidden=true;$("welcome").hidden=false;load()};
 $("search").oninput=renderChats;
 $("send").onsubmit=async e=>{e.preventDefault();const body=$("message").value.trim();if(!body||!chatId)return;try{await api("/api/accounts/"+selected+"/send",{method:"POST",body:JSON.stringify({chatId,body})});$("message").value="";addMessage({body,fromMe:true,timestamp:Date.now()/1000});bottom()}catch(x){alert(x.message)}};
