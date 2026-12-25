@@ -10,18 +10,21 @@ const { Client, LocalAuth } = require("whatsapp-web.js");
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
-const PORT = Number(process.env.PORT || 3000);
-const DATA = path.resolve(process.env.DATA_DIR || "./data");
+
+// Accept both the standard environment names and the exact labels shown by
+// some hosting dashboards (port, dash_User, dash_pasword, data dir).
+const PORT = Number(process.env.PORT || process.env.port || 3000);
+const DATA = path.resolve(process.env.DATA_DIR || process.env["data dir"] || "./data");
 const AUTH = path.join(DATA, "sessions");
 const META = path.join(DATA, "accounts.json");
-const USER = process.env.DASH_USER || "admin";
-const PASS = process.env.DASH_PASSWORD;
+const USER = process.env.DASH_USER || process.env.dash_User || "admin";
+const PASS = process.env.DASH_PASSWORD || process.env.dash_pasword;
 if (!PASS || PASS.length < 16) {
-  console.error("Set DASH_PASSWORD to a unique password of at least 16 characters.");
+  console.error("Set DASH_PASSWORD (or dash_pasword) to a unique password of at least 16 characters.");
   process.exit(1);
 }
 fs.mkdirSync(AUTH, { recursive: true });
+const io = new Server(server);
 let accounts = {};
 try { accounts = JSON.parse(fs.readFileSync(META, "utf8")); } catch {}
 const clients = new Map();
