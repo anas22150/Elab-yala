@@ -1,6 +1,7 @@
-const $=id=>document.getElementById(id),socket=io();let accounts=[],selected=null,chatId=null,chats=[],qrTimer=null;
+const $=id=>document.getElementById(id),socket=io({autoConnect:false});let accounts=[],selected=null,chatId=null,chats=[],qrTimer=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(url,opts={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"حدث خطأ");return d}
+async function connectSocket(){const data=await api("/api/socket-token");socket.auth={token:data.token};socket.connect()}
 const statusName=s=>({ready:"متصل",qr:"في انتظار مسح رمز QR",starting:"جارٍ التشغيل",authenticated:"تم التوثيق",disconnected:"غير متصل",auth_failure:"فشل التوثيق",error:"حدث خطأ"})[s]||"غير متصل";
 function renderAccounts(){$("accounts").innerHTML="";$("accountCount").textContent=accounts.length;accounts.forEach(a=>{const d=document.createElement("button");d.className="account-chip"+(selected===a.id?" selected":"");d.innerHTML='<span class="mini-avatar">'+esc((a.name||a.id).slice(0,1))+'</span><span>'+esc(a.name||a.id)+'</span><i class="'+(a.status==="ready"?"online":"")+'"></i>';d.onclick=()=>select(a.id);$("accounts").append(d)})}
 async function load(){accounts=await api("/api/accounts");renderAccounts();if(accounts.length&&!selected)await select(accounts[0].id)}
@@ -30,4 +31,6 @@ socket.on("account:update",a=>{const i=accounts.findIndex(x=>x.id===a.id);if(i<0
 socket.on("account:qr",x=>{if(x.id===selected){$("qr").src=x.image;$("qrbox").hidden=false}});
 socket.on("chats:update",x=>{if(x.accountId===selected){chats=x.chats;renderChats()}});
 socket.on("message:new",m=>{if(m.accountId===selected&&m.chatId===chatId){addMessage({id:m.id,body:m.body,hasMedia:m.hasMedia,fromMe:false,timestamp:m.timestamp});bottom()}});
+connectSocket().catch(e=>console.warn("Live updates unavailable:",e.message));
 load().catch(e=>alert(e.message));
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
