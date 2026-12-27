@@ -1,0 +1,49 @@
+name: Build Multi WA
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Create lockfile and install dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check JavaScript syntax
+        run: npm run check
+
+      - name: Build Docker image
+        run: docker build --tag multi-wa:${GITHUB_SHA::7} .
+
+      - name: Create clean source ZIP
+        run: |
+          mkdir -p dist
+          zip -qr "dist/Multi-WA-${GITHUB_SHA::7}.zip" . \
+            -x "./.git/*" "./node_modules/*" "./data/*" "./.env" \
+               "./.puppeteer-cache/*" "./sessions/*" "./dist/*" "*.log"
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Multi-WA-installation-package
+          path: dist/Multi-WA-*.zip
+          if-no-files-found: error
+          retention-days: 30
