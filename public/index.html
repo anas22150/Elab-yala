@@ -1,14 +1,91 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#00a884"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Multi WA"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><title>Multi WA — لوحة المراسلة</title><link rel="stylesheet" href="/style.css"></head>
-<body><div class="app">
-<aside class="sidebar"><header class="side-head"><div class="avatar">M</div><div class="head-actions"><button id="add" title="إضافة حساب">＋</button><button id="refresh" title="تحديث">↻</button><button id="addGroup" title="إنشاء مجموعة">👥</button><button id="logout" title="إغلاق اللوحة">⋮</button></div></header>
-<div class="account-strip"><span class="green-dot"></span><span>حساباتك المرتبطة</span><span id="accountCount">0</span></div><div id="accounts" class="accounts"></div>
-<div class="search-wrap"><span>⌕</span><input id="search" placeholder="بحث أو بدء محادثة جديدة"></div><div class="filter-row"><button class="filter active">الكل</button><button class="filter">غير مقروءة</button><button class="filter">المفضلة</button></div><div id="chatlist" class="chat-list"></div>
-<footer><span>🔒</span> رسائلك تظل ضمن حساب واتساب المرتبط</footer></aside>
-<main class="main"><section id="welcome" class="welcome"><div class="welcome-art"><div class="phone">◉</div><span class="bubble-art">•••</span></div><h1>Multi WA</h1><p>لوحة مستقلة لإدارة جلسات المراسلة المرتبطة بك.</p><div class="steps"><span>1. اضغط إضافة حساب</span><span>2. امسح رمز QR</span><span>3. افتح محادثاتك</span></div><small>نسخة مستقلة غير تابعة لشركة WhatsApp</small></section>
-<section id="view" class="conversation-view" hidden><header class="chat-head"><div class="avatar" id="chatAvatar">?</div><div class="chat-person"><b id="chatTitle">اختر محادثة</b><small id="status">—</small></div><div class="chat-tools"><button title="بحث">⌕</button><button title="المزيد">⋮</button></div></header>
-<div id="qrbox" class="qr-panel" hidden><h3>ربط جهاز جديد</h3><p id="qrHint">جارٍ تجهيز جلسة الربط…</p><img id="qr" alt="رمز QR للربط"><small>سيتم تحديث الرمز تلقائيًا عند الحاجة</small></div>
-<div id="messages" class="messages"><div class="empty-chat">اختر محادثة لعرض الرسائل</div></div>
-<form id="send" class="composer"><button type="button" id="attach" title="إرفاق ملف">＋</button><input type="file" id="fileInput" hidden><button type="button" id="emoji" title="رموز">☺</button><input id="message" placeholder="اكتب رسالة" autocomplete="off" disabled><button class="send-btn" disabled title="إرسال">➤</button></form></section></main></div>
-<div id="groupModal" class="modal" hidden><form id="groupForm" class="dialog"><button type="button" id="groupCancel" class="close">×</button><div class="dialog-icon">👥</div><h2>إنشاء مجموعة</h2><label>اسم المجموعة<input id="groupTitle" required maxlength="60"></label><label>أرقام المشاركين الدولية، رقم في كل سطر<textarea id="groupNumbers" required rows="4" placeholder="2010xxxxxxxx&#10;2011xxxxxxxx"></textarea></label><div class="dialog-actions"><button type="button" id="groupCancel2" class="secondary">إلغاء</button><button id="groupCreate">إنشاء المجموعة</button></div></form></div><div id="modal" class="modal" hidden><form id="addForm" class="dialog"><button type="button" id="cancel" class="close">×</button><div class="dialog-icon">＋</div><h2>ربط حساب واتساب</h2><p>أدخل اسمًا ومعرّفًا لتمييز الحساب داخل اللوحة.</p><label>اسم الحساب<input id="name" required maxlength="45" placeholder="مثلاً: حسابي الشخصي"></label><label>معرّف الحساب<input id="id" required pattern="[A-Za-z0-9_-]+" maxlength="28" placeholder="personal"></label><div class="dialog-actions"><button type="button" id="cancel2" class="secondary">إلغاء</button><button id="create" type="submit">إنشاء وربط</button></div><small>بعد الإنشاء امسح QR من تطبيق واتساب الرسمي.</small></form></div>
-<script src="/socket.io/socket.io.js"></script><script src="/app.js"></script></body></html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00a884">
+<meta name="description" content="لوحة مراسلة مستقلة لإدارة عدة جلسات مرتبطة من حساباتك.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Multi WA">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Multi WA — لوحة المراسلة</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar">
+    <header class="side-head">
+      <div class="brand-mark">M</div>
+      <div class="head-actions">
+        <button id="installApp" title="تثبيت التطبيق" hidden>⇩</button>
+        <button id="add" title="إضافة حساب">＋</button>
+        <button id="refresh" title="تحديث المحادثات">↻</button>
+        <button id="addGroup" title="إنشاء مجموعة">♧</button>
+        <button id="logout" title="إدارة الحساب الحالي">⋮</button>
+      </div>
+    </header>
+    <div class="account-strip"><span class="green-dot"></span><span>حساباتك المرتبطة</span><span id="accountCount">0</span></div>
+    <div id="accounts" class="accounts"></div>
+    <div class="search-wrap"><span>⌕</span><input id="search" placeholder="بحث أو اكتب رقمًا لبدء محادثة" autocomplete="off"></div>
+    <div class="filter-row">
+      <button class="filter active" data-filter="all" type="button">الكل</button>
+      <button class="filter" data-filter="unread" type="button">غير مقروءة</button>
+      <button class="filter" data-filter="pinned" type="button">المثبتة</button>
+    </div>
+    <div id="chatlist" class="chat-list"></div>
+    <footer><span>🔒</span> اربط حساباتك التي تملكها فقط</footer>
+  </aside>
+  <main class="main">
+    <section id="welcome" class="welcome">
+      <div class="welcome-art"><div class="phone">◉</div><span class="bubble-art">•••</span></div>
+      <h1>Multi WA</h1>
+      <p>لوحة مستقلة لإدارة جلسات المراسلة المرتبطة بك.</p>
+      <div class="steps"><span>1. اضغط إضافة حساب</span><span>2. امسح رمز QR</span><span>3. افتح محادثاتك</span></div>
+      <small>مشروع مستقل غير تابع لشركة WhatsApp</small>
+    </section>
+    <section id="view" class="conversation-view" hidden>
+      <header class="chat-head">
+        <button id="backToChats" class="back-button" type="button" title="العودة للمحادثات">‹</button>
+        <div class="avatar" id="chatAvatar">?</div>
+        <div class="chat-person"><b id="chatTitle">اختر محادثة</b><small id="status">—</small></div>
+        <div class="chat-tools"><button type="button" title="البحث في المحادثات">⌕</button><button type="button" title="إجراءات المحادثة">⋮</button></div>
+      </header>
+      <div id="qrbox" class="qr-panel" hidden>
+        <h3>ربط جهاز جديد</h3><p id="qrHint">جارٍ تجهيز جلسة الربط…</p>
+        <img id="qr" alt="رمز QR للربط"><small>سيتم تحديث الرمز تلقائيًا عند الحاجة</small>
+      </div>
+      <div id="messages" class="messages"><div class="empty-chat">اختر محادثة لعرض الرسائل</div></div>
+      <form id="send" class="composer">
+        <button type="button" id="attach" title="إرفاق ملف">＋</button>
+        <input type="file" id="fileInput" hidden>
+        <button type="button" id="emoji" title="إضافة رمز">☺</button>
+        <input id="message" placeholder="اكتب رسالة" autocomplete="off" disabled>
+        <button class="send-btn" type="submit" disabled title="إرسال">➤</button>
+      </form>
+    </section>
+  </main>
+</div>
+<div id="groupModal" class="modal" hidden>
+  <form id="groupForm" class="dialog">
+    <button type="button" id="groupCancel" class="close">×</button><div class="dialog-icon">♧</div><h2>إنشاء مجموعة</h2>
+    <label>اسم المجموعة<input id="groupTitle" required maxlength="60"></label>
+    <label>أرقام المشاركين الدولية، رقم في كل سطر<textarea id="groupNumbers" required rows="4" placeholder="2010xxxxxxxx&#10;2011xxxxxxxx"></textarea></label>
+    <div class="dialog-actions"><button type="button" id="groupCancel2" class="secondary">إلغاء</button><button id="groupCreate">إنشاء المجموعة</button></div>
+  </form>
+</div>
+<div id="modal" class="modal" hidden>
+  <form id="addForm" class="dialog">
+    <button type="button" id="cancel" class="close">×</button><div class="dialog-icon">＋</div><h2>ربط حساب مراسلة</h2>
+    <p>أدخل اسمًا ومعرّفًا لتمييز الحساب داخل اللوحة.</p>
+    <label>اسم الحساب<input id="name" required maxlength="45" placeholder="مثلاً: حسابي الشخصي"></label>
+    <label>معرّف الحساب<input id="id" required pattern="[A-Za-z0-9_-]+" maxlength="28" placeholder="personal"></label>
+    <div class="dialog-actions"><button type="button" id="cancel2" class="secondary">إلغاء</button><button id="create" type="submit">إنشاء وربط</button></div>
+    <small>بعد الإنشاء امسح QR من تطبيق واتساب الرسمي. الربط هنا غير رسمي.</small>
+  </form>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
