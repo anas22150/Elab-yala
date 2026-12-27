@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "Multi WA — Multi-account chat",
+  "short_name": "Multi WA",
+  "description": "واجهة مراسلة متعددة الحسابات مستقلة وغير رسمية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f0f2f5",
+  "theme_color": "#00a884",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
