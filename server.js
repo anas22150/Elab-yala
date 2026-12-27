@@ -10,7 +10,9 @@ if(!PASS||PASS.length<16){console.error("Set a unique DASH_PASSWORD of at least 
 fs.mkdirSync(AUTH,{recursive:true});
 const io=new Server(server,{maxHttpBufferSize:20e6});
 let accounts={};try{accounts=JSON.parse(fs.readFileSync(META,"utf8"))}catch{}
-const clients=new Map(),states=new Map();
+const clients=new Map(),states=new Map(),socketTokens=new Map();
+function findChrome(){const candidates=[process.env.CHROME_PATH,process.env.PUPPETEER_EXECUTABLE_PATH,"/usr/bin/chromium","/usr/bin/chromium-browser","/usr/bin/google-chrome","/opt/google/chrome/chrome"].filter(Boolean);return candidates.find(p=>fs.existsSync(p))||null;}
+const CHROME_PATH=findChrome();if(CHROME_PATH)console.log("Using Chromium:",CHROME_PATH);else console.warn("Chromium was not found; install it or set CHROME_PATH.");
 const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:15*1024*1024}});
 function save(){fs.writeFileSync(META,JSON.stringify(accounts,null,2),{mode:0o600})}
 function cleanId(s){return String(s||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,28)}
@@ -19,7 +21,7 @@ function readyClient(id){if(!accounts[id])throw Error("الحساب غير مو�
 function emitAccount(id){io.emit("account:update",publicAccount(id))}
 function startClient(id){
  if(clients.has(id))return clients.get(id);
- const client=new Client({authStrategy:new LocalAuth({clientId:id,dataPath:AUTH}),puppeteer:{headless:true,args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage"]}});
+ const client=new Client({authStrategy:new LocalAuth({clientId:id,dataPath:AUTH}),puppeteer:{headless:true,...(CHROME_PATH?{executablePath:CHROME_PATH}:{}),args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--no-zygote"]}});
  clients.set(id,client);states.set(id,{status:"starting",qr:null});
  client.on("qr",async qr=>{states.get(id).qr=qr;states.get(id).status="qr";emitAccount(id);io.emit("account:qr",{id,image:await QRCode.toDataURL(qr)})});
  client.on("authenticated",()=>{states.get(id).status="authenticated";states.get(id).qr=null;emitAccount(id)});
@@ -38,9 +40,12 @@ async function refreshChats(id){
 }
 const auth=basicAuth({users:{[USER]:PASS},challenge:true,realm:"Multi WA",unauthorizedResponse:{error:"يلزم تسجيل الدخول"}});
 app.use(auth);app.use(express.json({limit:"2mb"}));app.use(express.static(path.join(__dirname,"public")));
+app.get("/api/socket-token",(req,res)=>{const token=crypto.randomBytes(32).toString("hex");socketTokens.set(token,Date.now()+24*60*60*1000);res.set("Cache-Control","no-store");res.json({token})});
 io.use((socket,next)=>{
- const h=socket.handshake.headers.authorization||"";
- try{const raw=Buffer.from(h.split(" ")[1]||"","base64").toString();const i=raw.indexOf(":");const u=raw.slice(0,i),p=raw.slice(i+1);if(h.startsWith("Basic ")&&basicAuth.safeCompare(u,USER)&&basicAuth.safeCompare(p,PASS))return next()}catch{}
+ const token=socket.handshake.auth&&socket.handshake.auth.token;
+ const expires=token&&socketTokens.get(token);
+ if(expires&&expires>Date.now())return next();
+ if(token)socketTokens.delete(token);
  next(new Error("Unauthorized"));
 });
 app.get("/api/health",(req,res)=>res.json({ok:true,accounts:Object.keys(accounts).length}));
