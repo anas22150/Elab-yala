@@ -13,6 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -65,3 +66,77 @@ jobs:
           path: dist/Multi-WA-*.zip
           if-no-files-found: error
           retention-days: 30
+
+      - name: Validate temporary dashboard password
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DASH_PASSWORD: ${{ secrets.DASH_PASSWORD }}
+        run: |
+          if [ -z "$DASH_PASSWORD" ] || [ "${#DASH_PASSWORD}" -lt 16 ]; then
+            echo "::error::Add a repository Actions secret named DASH_PASSWORD (at least 16 characters) before starting the temporary dashboard."
+            exit 1
+          fi
+
+      - name: Start temporary dashboard and Cloudflare Tunnel
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 350
+        env:
+          DASH_PASSWORD: ${{ secrets.DASH_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          docker run -d --name multi-wa-preview \
+            -p 3000:3000 \
+            -e DASH_USER=admin \
+            -e DASH_PASSWORD="$DASH_PASSWORD" \
+            -e PORT=3000 \
+            -e DATA_DIR=/app/data \
+            multi-wa:${GITHUB_SHA::7}
+
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/health >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3000/api/health >/dev/null
+
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o /tmp/cloudflared.deb
+          sudo dpkg -i /tmp/cloudflared.deb
+
+          timeout 345m cloudflared tunnel --url http://127.0.0.1:3000 --no-autoupdate > /tmp/cloudflared.log 2>&1 &
+          TUNNEL_PID=$!
+
+          TUNNEL_URL=""
+          for i in $(seq 1 90); do
+            TUNNEL_URL="$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/cloudflared.log | head -n 1 || true)"
+            if [ -n "$TUNNEL_URL" ]; then break; fi
+            if ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
+              cat /tmp/cloudflared.log
+              echo "::error::Cloudflare Tunnel stopped before creating a URL."
+              exit 1
+            fi
+            sleep 2
+          done
+
+          if [ -z "$TUNNEL_URL" ]; then
+            cat /tmp/cloudflared.log
+            echo "::error::No temporary URL was returned by Cloudflare."
+            exit 1
+          fi
+
+          {
+            echo "## Temporary Multi WA dashboard"
+            echo ""
+            echo "**URL:** $TUNNEL_URL"
+            echo ""
+            echo "**Username:** admin"
+            echo ""
+            echo "Use the DASH_PASSWORD value stored in repository Actions secrets."
+            echo ""
+            echo "This temporary session ends automatically when this workflow stops. Data and WhatsApp sessions on this runner are temporary."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Temporary dashboard: $TUNNEL_URL"
+          echo "The dashboard is available while this workflow is running."
+          wait "$TUNNEL_PID"
