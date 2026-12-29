@@ -2,7 +2,7 @@ name: Build Multi WA
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, termux-baileys]
   pull_request:
   workflow_dispatch:
 
@@ -20,8 +20,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
 
-      - name: Create lockfile and install dependencies
+      - name: Install dependencies
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --ignore-scripts --no-audit --no-fund
