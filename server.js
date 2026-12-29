@@ -39,6 +39,7 @@ async function refreshChats(id){
  io.emit("chats:update",{accountId:id,chats:list});return list;
 }
 const auth=basicAuth({users:{[USER]:PASS},challenge:true,realm:"Multi WA",unauthorizedResponse:{error:"يلزم تسجيل الدخول"}});
+app.get("/api/health",(req,res)=>res.json({ok:true,accounts:Object.keys(accounts).length}));
 app.use(auth);app.use(express.json({limit:"2mb"}));app.use(express.static(path.join(__dirname,"public")));
 app.get("/api/socket-token",(req,res)=>{const token=crypto.randomBytes(32).toString("hex");socketTokens.set(token,Date.now()+24*60*60*1000);res.set("Cache-Control","no-store");res.json({token})});
 io.use((socket,next)=>{
@@ -48,7 +49,6 @@ io.use((socket,next)=>{
  if(token)socketTokens.delete(token);
  next(new Error("Unauthorized"));
 });
-app.get("/api/health",(req,res)=>res.json({ok:true,accounts:Object.keys(accounts).length}));
 app.get("/api/accounts",(req,res)=>res.json(Object.keys(accounts).map(publicAccount)));
 app.post("/api/accounts",(req,res)=>{const id=cleanId(req.body.id||"wa"+Date.now());if(!id)return res.status(400).json({error:"معرّف الحساب غير صالح"});if(accounts[id])return res.status(409).json({error:"هذا الحساب موجود بالفعل"});accounts[id]={name:String(req.body.name||id).slice(0,45)};save();startClient(id);res.json(publicAccount(id))});
 app.get("/api/accounts/:id/status",(req,res)=>{const s=states.get(req.params.id)||{status:"offline"};res.json({id:req.params.id,status:s.status||"offline",error:s.error||null,hasQR:!!s.qr})});
